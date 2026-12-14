@@ -92,6 +92,37 @@ In order to match tokens to known identifiable words or concepts, `deduce` has t
 
 We highly recommend making some effort to customize `deduce`, as even some basic effort will almost surely increase accuracy. Below are outlined some ways to achieve this, including: making changes to the config, adding/removing custom pipeline components, and modifying the builtin lookup sets.
 
+### Keeping the month and year of dates
+
+By default, `deduce` removes dates entirely, replacing them with `[DATUM-n]`. For many research and clinical use cases the month and/or year carry meaning, while the exact day is the identifying part. The `date_precision` option keeps a coarser version of the date instead of removing it:
+
+| `date_precision`  | `10 oktober 2018` becomes | What is kept           |
+|-------------------|---------------------------|------------------------|
+| `none` (default)  | `[DATUM-1]`               | nothing                |
+| `year`            | `[DATUM-2018]`            | the year               |
+| `month`           | `[DATUM-10-2018]`         | the month and the year |
+| `full`            | `10 oktober 2018`         | the whole date         |
+
+```python
+from deduce import Deduce
+
+deduce = Deduce(date_precision="month")
+
+doc = deduce.deidentify("Hij werd op 10 oktober 2018 ontslagen.")
+
+doc.deidentified_text  # 'Hij werd op [DATUM-10-2018] ontslagen.'
+```
+
+Dates in all formats matched by the builtin date annotators are supported, in both day-month-year and year-month-day order, with numeric or written-out months, and with two- or four-digit years. A date that cannot be parsed, or that does not exist (e.g. `32-01-2018`), falls back to the numbered `[DATUM-n]` tag, so it is never accidentally left in the text.
+
+`date_precision` can also be set as a regular config key (see [below](#adding-a-custom-config)), or passed directly to `DeduceRedactor` when building a custom pipeline. The keyword argument takes precedence over the config value when both are given.
+
+A [runnable example notebook](https://colab.research.google.com/github/FORSE-H/deduce/blob/feature/date-precision/docs/notebooks/date_precision.ipynb) is available on Google Colab.
+
+```{warning}
+Keeping any part of a date lowers the level of de-identification. Dates of birth, dates of death and dates of rare events can help re-identify a patient, especially in combination with other information in the record. Validate on your own data before using this in a setting where it matters.
+```
+
 ### Adding a custom config 
 
 A default `base_config.json` ([source on GitHub](https://github.com/vmenger/deduce/blob/main/base_config.json)) file is packaged with `deduce`. Among with some basic settings, it defines all annotators (also listed above). Override settings, by providing an additional user config to Deduce, either as a file or as a dict: 
