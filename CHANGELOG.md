@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Added
+
+- A `date_precision` option, which keeps the month and/or year of a date instead of removing the date entirely. Use `Deduce(date_precision="month")` to replace e.g. `10 oktober 2018` with `[DATUM-10-2018]`, or `"year"` to replace it with `[DATUM-2018]`. The default (`"none"`) is unchanged, and removes dates entirely.
+- An example notebook for the `date_precision` option, which can be opened in Google Colab.
+
 ## 3.0.6 (2025-07-18)
 
 ### Changed

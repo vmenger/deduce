@@ -25,7 +25,7 @@ Currently, `deduce` can remove the following types of Protected Health Informati
 * :bust_in_silhouette: person names, including prefixes and initials
 * :earth_americas: geographical locations smaller than a country
 * :hospital: names of hospitals and healthcare institutions
-* :calendar: dates (combinations of day, month and year)
+* :calendar: dates (combinations of day, month and year), optionally keeping the month and/or year
 * :birthday: ages
 * :1234: BSN numbers
 * :1234: identifiers (7+ digits without a specific format, e.g. patient identifiers, AGB, BIG)

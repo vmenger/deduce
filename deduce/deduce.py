@@ -18,6 +18,7 @@ from deduce.annotation_processor import (
     PersonAnnotationConverter,
     RemoveAnnotations,
 )
+from deduce.date import DatePrecision
 from deduce.lookup_struct_loader import load_interfix_lookup, load_prefix_lookup
 from deduce.lookup_structs import get_lookup_structs, load_raw_itemsets
 from deduce.redactor import DeduceRedactor
@@ -59,6 +60,14 @@ class Deduce(dd.DocDeid):  # pylint: disable=R0903
             the same as the lookup list path.
         build_lookup_structs: Will always reload and rebuild lookup structs rather than
             using the cache when this is set to `True`.
+        date_precision: The precision at which dates are kept when redacting, see
+            :class:`.DatePrecision`. By default, dates are removed entirely. Set this
+            to `month` or `year` to keep a coarser version of the date, which is
+            useful when the month or year carries meaning for analysis, while the
+            exact day does not. This is a shorthand for setting `date_precision` in
+            `config`, and overrides it when both are given. Note that keeping any part
+            of a date reduces the level of de-identification, so validate on your own
+            data before using it.
     """
 
     def __init__(  # pylint: disable=R0913, R0917
@@ -68,11 +77,14 @@ class Deduce(dd.DocDeid):  # pylint: disable=R0903
         lookup_data_path: Union[str, Path] = _LOOKUP_LIST_PATH,
         cache_path: Optional[Union[str, Path]] = _LOOKUP_LIST_PATH,
         build_lookup_structs: bool = False,
+        date_precision: Optional[Union[DatePrecision, str]] = None,
     ) -> None:
         super().__init__()
 
         self.config = self._initialize_config(
-            load_base_config=load_base_config, user_config=config
+            load_base_config=load_base_config,
+            user_config=config,
+            date_precision=date_precision,
         )
 
         self.lookup_data_path = self._initialize_path_or_str(lookup_data_path)
@@ -97,6 +109,7 @@ class Deduce(dd.DocDeid):  # pylint: disable=R0903
     def _initialize_config(
         load_base_config: bool = True,
         user_config: Optional[Union[str, dict]] = None,
+        date_precision: Optional[Union[DatePrecision, str]] = None,
     ) -> frozendict:
         """
         Initialize the configuration.
@@ -119,6 +132,9 @@ class Deduce(dd.DocDeid):  # pylint: disable=R0903
                     user_config = json.load(file)
 
             utils.overwrite_dict(config, user_config)
+
+        if date_precision is not None:
+            config["date_precision"] = DatePrecision(date_precision).value
 
         return frozendict(config)
 
@@ -287,6 +303,7 @@ class _DeduceProcessorLoader:  # pylint: disable=R0903
             DeduceRedactor(
                 open_char=config["redactor_open_char"],
                 close_char=config["redactor_close_char"],
+                date_precision=config.get("date_precision", DatePrecision.NONE),
             ),
         )
 

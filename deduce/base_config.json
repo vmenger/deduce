@@ -12,6 +12,7 @@
   },
   "redactor_open_char": "[",
   "redactor_close_char": "]",
+  "date_precision": "none",
   "annotators": {
     "prefix_with_initial": {
       "annotator_type": "deduce.annotator.TokenPatternAnnotator",

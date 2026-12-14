@@ -1,5 +1,7 @@
 import docdeid as dd
+import pytest
 
+from deduce import DatePrecision, Deduce
 from deduce.person import Person
 
 text = (
@@ -85,3 +87,68 @@ class TestDeduce:
         )
 
         assert dd.utils.annotate_intext(doc) == expected_intext_annotated
+
+
+class TestDeduceDatePrecision:
+    """End-to-end tests for keeping part of a date, see ``DatePrecision``."""
+
+    @pytest.fixture(scope="class")
+    @classmethod
+    def metadata(cls):
+        return {"patient": Person(first_names=["Jan"], surname="Jansen")}
+
+    def test_deidentify_date_precision_month(self, metadata):
+        model = Deduce(date_precision="month")
+        doc = model.deidentify(text, metadata=metadata)
+
+        assert "[DATUM-10-2018]" in doc.deidentified_text
+        assert "10 oktober 2018" not in doc.deidentified_text
+
+    def test_deidentify_date_precision_year(self, metadata):
+        model = Deduce(date_precision=DatePrecision.YEAR)
+        doc = model.deidentify(text, metadata=metadata)
+
+        assert "[DATUM-2018]" in doc.deidentified_text
+        assert "10 oktober 2018" not in doc.deidentified_text
+
+    def test_deidentify_date_precision_full(self, metadata):
+        model = Deduce(date_precision="full")
+        doc = model.deidentify(text, metadata=metadata)
+
+        assert "10 oktober 2018" in doc.deidentified_text
+
+    def test_deidentify_date_precision_none(self, metadata):
+        model = Deduce(date_precision="none")
+        doc = model.deidentify(text, metadata=metadata)
+
+        assert "[DATUM-1]" in doc.deidentified_text
+
+    def test_date_precision_from_config(self, metadata):
+        model = Deduce(config={"date_precision": "month"})
+        doc = model.deidentify(text, metadata=metadata)
+
+        assert "[DATUM-10-2018]" in doc.deidentified_text
+
+    def test_argument_overrides_config(self, metadata):
+        model = Deduce(config={"date_precision": "none"}, date_precision="year")
+        doc = model.deidentify(text, metadata=metadata)
+
+        assert "[DATUM-2018]" in doc.deidentified_text
+
+    def test_other_phi_still_removed(self, metadata):
+        """Keeping part of a date must not affect any other PHI."""
+        model = Deduce(date_precision="month")
+        doc = model.deidentify(text, metadata=metadata)
+
+        for phi in [
+            "Jan Jansen",
+            "J. Jansen",
+            "111222333",
+            "000334433",
+            "Utrecht",
+            "Peter de Visser",
+            "UMCU",
+            "j.JNSEN.123@gmail.com",
+            "(06)12345678",
+        ]:
+            assert phi not in doc.deidentified_text
